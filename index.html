@@ -51,7 +51,9 @@ var cached = null, at = 0;
 try { cached = localStorage.getItem(KEY); at = Number(localStorage.getItem(KEYT) || 0); } catch (e) {}
 if (cached && cached.length > 1000 && Date.now() - at < 14 * 864e5) {
   fetch(API + "?raw=1", { credentials: "omit", redirect: "follow" }).then(function (r) { return r.ok ? r.text() : null; }).then(function (h) { if (h && h.length > 1000) store(h); }).catch(function () {});
-  show(cached);
+  /* wait until this loading page has finished parsing, so the saved copy replaces it fully */
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { setTimeout(function () { show(cached); }, 0); });
+  else setTimeout(function () { show(cached); }, 0);
 } else load(0);
 </script>
 </body>
