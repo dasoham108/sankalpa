@@ -12,10 +12,10 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Sankalpa">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<style>html,body{margin:0;background:#fffaf5;color:#86716a;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}#l{min-height:100vh;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;padding:16px}#l svg{border-radius:18px;box-shadow:0 8px 24px rgba(255,106,60,.25)}</style>
+<style>html,body{margin:0;background:#fffaf5;color:#86716a;font-family:system-ui,-apple-system,"Segoe UI",sans-serif}#l{min-height:100vh;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;text-align:center;padding:16px}#l img{border-radius:16px;box-shadow:0 8px 24px rgba(200,70,20,.25)}</style>
 </head>
 <body>
-<div id="l"><svg width="72" height="72" aria-hidden="true" viewBox="0 0 64 64"> <defs> <linearGradient id="sgBg" x1="0" y1="0" x2="1" y2="1"> <stop offset="0" stop-color="#ff8a1f"/> <stop offset="1" stop-color="#ff4f74"/> </linearGradient> </defs> <rect width="64" height="64" rx="16" fill="url(#sgBg)"/> <path d="M32 49C20 51 11 45 7.5 36.5C17 34 27 39 32 49Z" fill="#fff" opacity=".7"/> <path d="M32 49C44 51 53 45 56.5 36.5C47 34 37 39 32 49Z" fill="#fff" opacity=".7"/> <path d="M32 49C20.5 45 15.5 33 18.5 22C27 25.5 32 36 32 49Z" fill="#fff" opacity=".88"/> <path d="M32 49C43.5 45 48.5 33 45.5 22C37 25.5 32 36 32 49Z" fill="#fff" opacity=".88"/> <path d="M32 9C40 18.5 43 28 41 36C39.5 43 35.5 47 32 49C28.5 47 24.5 43 23 36C21 28 24 18.5 32 9Z" fill="#fff"/> <path d="M32 23C35 28 36.2 31 36.2 34A4.2 4.2 0 0 1 27.8 34C27.8 31 29 28 32 23Z" fill="url(#sgBg)"/> <path d="M21 55H43" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".9"/> </svg><span id="lt">Opening Sankalpa…</span></div>
+<div id="l"><img src="apple-touch-icon.png" width="72" height="72" alt=""><span id="lt">Opening Sankalpa…</span></div>
 <script>
 /* Sankalpa runs here and keeps its data in the organizer's Google Sheet through this connector. */
 var API = "https://script.google.com/macros/s/AKfycbzsNAwUvRQnlLjAY-AIJt97hYqxA2Pn5g9DLG3iyE_AIVmLOu0iX5Eq4xyXFdADrVKizw/exec";
@@ -36,13 +36,23 @@ window.google = { script: {
   get run() { return runner(); },
   url: { getLocation: function (cb) { var p = {}; new URLSearchParams(location.search).forEach(function (v, k) { p[k] = v; }); cb({ parameter: p }); } }
 } };
+/* Open from the copy saved on this phone straight away, and fetch the latest copy in the background for next time.
+ * Only the first open (or after 14 days) waits for the server. */
+var KEY = "sankalpa-page", KEYT = "sankalpa-page-at";
+function store(h) { try { localStorage.setItem(KEY, h); localStorage.setItem(KEYT, String(Date.now())); } catch (e) {} }
+function show(h) { document.open(); document.write(h); document.close(); }
 function load(n) {
   fetch(API + "?raw=1", { credentials: "omit", redirect: "follow" })
     .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-    .then(function (h) { document.open(); document.write(h); document.close(); })
+    .then(function (h) { store(h); show(h); })
     .catch(function () { if (n < 2) return setTimeout(function () { load(n + 1); }, 1500); document.getElementById("lt").textContent = "Couldn't open Sankalpa. Check your internet connection and reload the page."; });
 }
-load(0);
+var cached = null, at = 0;
+try { cached = localStorage.getItem(KEY); at = Number(localStorage.getItem(KEYT) || 0); } catch (e) {}
+if (cached && cached.length > 1000 && Date.now() - at < 14 * 864e5) {
+  fetch(API + "?raw=1", { credentials: "omit", redirect: "follow" }).then(function (r) { return r.ok ? r.text() : null; }).then(function (h) { if (h && h.length > 1000) store(h); }).catch(function () {});
+  show(cached);
+} else load(0);
 </script>
 </body>
 </html>
